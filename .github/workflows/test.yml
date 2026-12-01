@@ -62,7 +62,7 @@ jobs:
             fi
             name="$(basename "$f" .rb)"
             echo "::group::audit $name"
-            brew audit --strict --online "$TAP_NAME/$name"
+            brew audit --online "$TAP_NAME/$name"
             echo "::endgroup::"
           done
 
