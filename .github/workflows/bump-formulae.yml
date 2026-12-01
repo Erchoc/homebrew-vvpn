@@ -84,6 +84,10 @@ jobs:
           [ "$INCLUDE_PRERELEASE" = "true" ] && flags="--prerelease"
           changed_tools=""
           for tool in ${{ steps.targets.outputs.tools }}; do
+            if [ -z "$TOOL" ] && grep -q "PLACEHOLDER_" "Formula/${tool}.rb"; then
+              echo "→ skipping unpublished placeholder formula: $tool"
+              continue
+            fi
             echo "::group::Bump $tool"
             # dispatch 事件带 tag 时精确对齐到那个 tag；否则解析最新正式版
             if [ -n "$TOOL" ] && [ -n "$PIN_TAG" ]; then
@@ -148,6 +152,10 @@ jobs:
           brew untap "$TAP_NAME" >/dev/null 2>&1 || true
           brew tap "$TAP_NAME" "file://$GITHUB_WORKSPACE"
           for t in ${{ steps.bump.outputs.changed }}; do
+            if grep -q "depends_on :macos" "Formula/${t}.rb"; then
+              echo "→ skipping Linux install verification for macOS-only formula: $t"
+              continue
+            fi
             echo "::group::verify $t"
             grep -E '^\s*version' "$(brew --repository "$TAP_NAME")/Formula/${t}.rb"
             brew install --formula "$TAP_NAME/$t"

@@ -38,10 +38,33 @@ jobs:
           ln -s "$GITHUB_WORKSPACE" "$TAP_DIR"
 
       - name: brew style
-        run: brew style "$TAP_NAME"
+        run: |
+          set -euo pipefail
+          formulae=()
+          for f in Formula/*.rb; do
+            if grep -q "PLACEHOLDER_" "$f"; then
+              echo "Skipping unpublished placeholder formula: $f"
+              continue
+            fi
+            formulae+=("$f")
+          done
+          if [ "${#formulae[@]}" -gt 0 ]; then
+            brew style "${formulae[@]}"
+          fi
 
       - name: brew audit
-        run: brew audit --strict --online --tap "$TAP_NAME"
+        run: |
+          set -euo pipefail
+          for f in Formula/*.rb; do
+            if grep -q "PLACEHOLDER_" "$f"; then
+              echo "Skipping unpublished placeholder formula: $f"
+              continue
+            fi
+            name="$(basename "$f" .rb)"
+            echo "::group::audit $name"
+            brew audit --strict --online "$TAP_NAME/$name"
+            echo "::endgroup::"
+          done
 
   install:
     name: brew install (${{ matrix.os }})
@@ -65,8 +88,17 @@ jobs:
 
       - name: brew install & test each formula
         run: |
+          set -euo pipefail
           for f in Formula/*.rb; do
             name="$(basename "$f" .rb)"
+            if grep -q "PLACEHOLDER_" "$f"; then
+              echo "Skipping unpublished placeholder formula: $name"
+              continue
+            fi
+            if [ "${{ runner.os }}" = "Linux" ] && grep -q "depends_on :macos" "$f"; then
+              echo "Skipping macOS-only formula on Linux: $name"
+              continue
+            fi
             echo "::group::install $name"
             brew install --formula "$TAP_NAME/$name"
             brew test --formula "$TAP_NAME/$name" || true
