@@ -54,7 +54,7 @@ jobs:
     name: ${{ github.event_name }}${{ inputs.tool && format(' · {0}', inputs.tool) || '' }}${{ github.event.client_payload.tool && format(' · {0} {1}', github.event.client_payload.tool, github.event.client_payload.tag) || '' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
